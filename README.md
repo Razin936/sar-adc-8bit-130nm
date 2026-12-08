@@ -14,4 +14,61 @@ An 8-bit successive-approximation (SAR) analog-to-digital converter, designed fr
 ## Tools
 IIC-OSIC-TOOLS container (JKU Linz): Xschem, ngspice, KLayout, Magic, Netgen, LibreLane, cocotb, with the IHP SG13G2 open PDK.
 
-Status: setup done, inverter warm-up next.
+## Inverter warm-up
+
+The first circuit is a CMOS inverter: the smallest complete circuit, used to learn the full flow (schematic, symbol, testbench, simulation) before the ADC blocks. Inverters later reappear inside the ADC: in the comparator latch, the SAR logic, the capacitor DAC switches and the clock drivers.
+
+### Design
+
+| Device | Type | W | L | Connection |
+|--------|------|---|---|------------|
+| M1 | sg13_lv_nmos (1.2 V core) | 1 µm | 0.13 µm | source and body to vss |
+| M2 | sg13_lv_pmos (1.2 V core) | 2 µm | 0.13 µm | source and body to vdd |
+
+The PMOS is twice as wide as the NMOS because holes are slower than electrons. This balances pull-up and pull-down strength, so the inverter switches close to half the supply (to be confirmed with a DC sweep).
+
+![Inverter schematic](docs/images/inverter_01_schematic.png)
+
+The schematic is wrapped in a symbol, so the same block can be reused in testbenches, a ring oscillator and the ADC drivers.
+
+![Inverter symbol](docs/images/inverter_02_symbol.png)
+
+### Testbench
+
+| Element | Value | Purpose |
+|---------|-------|---------|
+| V1 | 1.2 V | supply (vdd) |
+| V2 | pulse 0 to 1.2 V, 50 ps edges, 1 ns high, 2 ns period (500 MHz) | input signal |
+| C1 | 10 fF | load, models the next gate |
+| Models | `cornerMOSlv.lib mos_tt`, 27 °C | typical transistors, room temperature |
+| Analysis | `tran 1p 6n` | 6 ns transient, 1 ps step |
+
+![Inverter testbench](docs/images/inverter_03_testbench.png)
+
+### Results (typical corner, 27 °C)
+
+- **Operating point at t = 0:** in = 0 V, out = 1.2 V. Supply current is about 10⁻¹¹ A, so static power is practically zero (the main reason CMOS is used everywhere).
+- **Transient:** the output is the inverse of the input on every edge.
+- **Propagation delay:** roughly 50 to 100 ps with a 10 fF load, read from the plot. An exact measurement with `.meas` follows.
+- **Miller kick:** at each input edge the output first moves the wrong way (overshoot to about 1.26 V, undershoot to about −0.05 V). This is the input edge coupling through the gate-drain capacitance, a real physical effect that the IHP models reproduce.
+
+![ngspice run](docs/images/inverter_04_ngspice_run.png)
+
+![Inverter transient, typical corner, 27 °C](docs/images/inverter_05_transient_tt_27C.png)
+
+### Files
+
+| File | Content |
+|------|---------|
+| `inverter/inverter.sch` | transistor-level schematic |
+| `inverter/inverter.sym` | symbol (block view) |
+| `inverter/inverter_tb.sch` | transient testbench with simulation commands |
+
+### Next for the inverter
+- Exact rise, fall and propagation delays with `.meas`
+- DC sweep: transfer curve, switching threshold, noise margins
+- Process corners (fast, slow) and temperature
+- Layout with DRC and LVS, post-layout delay
+- Ring oscillator and buffer chain
+
+Status: setup done, inverter schematic and first transient simulation done; delay measurement and DC sweep next.
