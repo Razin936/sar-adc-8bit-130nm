@@ -1,0 +1,12 @@
+# Simulation outputs (large, can be regenerated)
+*.raw
+*.log
+simulation/
+simulations/
+
+# Python
+__pycache__/
+.venv/
+
+# Editor
+.vscode/
