@@ -1,0 +1,3 @@
+# Keep Linux line endings (LF) for all text files.
+# The design tools run in a Linux container.
+* text=auto eol=lf
