@@ -4,12 +4,14 @@
 simulation/
 simulations/
 
+# KLayout generated files
+inverter/layout/drc_run_*/
+inverter/layout/backups/
+inverter/backups/
+
 # Python
 __pycache__/
 .venv/
 
 # Editor
 .vscode/
-# KLayout generated files
-inverter/layout/drc_run_*/
-inverter/layout/backups/inverter/backups/
