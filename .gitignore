@@ -10,3 +10,6 @@ __pycache__/
 
 # Editor
 .vscode/
+# KLayout generated files
+inverter/layout/drc_run_*/
+inverter/layout/backups/inverter/backups/
