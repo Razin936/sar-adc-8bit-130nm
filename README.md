@@ -49,12 +49,25 @@ The schematic is wrapped in a symbol, so the same block can be reused in testben
 
 - **Operating point at t = 0:** in = 0 V, out = 1.2 V. Supply current is about 10⁻¹¹ A, so static power is practically zero (the main reason CMOS is used everywhere).
 - **Transient:** the output is the inverse of the input on every edge.
-- **Propagation delay:** roughly 50 to 100 ps with a 10 fF load, read from the plot. An exact measurement with `.meas` follows.
 - **Miller kick:** at each input edge the output first moves the wrong way (overshoot to about 1.26 V, undershoot to about −0.05 V). This is the input edge coupling through the gate-drain capacitance, a real physical effect that the IHP models reproduce.
 
 ![ngspice run](docs/images/inverter_04_ngspice_run.png)
 
 ![Inverter transient, typical corner, 27 °C](docs/images/inverter_05_transient_tt_27C.png)
+
+**Timing, measured with `.meas`** (second edge of each type, so the start-up at t = 0 does not affect the result; delays at 50 % of the supply, 0.6 V; edges from 10 % to 90 %):
+
+| Parameter | Value | Definition |
+|-----------|-------|------------|
+| t_pHL | 38.5 ps | input rising through 0.6 V to output falling through 0.6 V |
+| t_pLH | 36.9 ps | input falling through 0.6 V to output rising through 0.6 V |
+| **t_pd** | **37.7 ps** | average of t_pHL and t_pLH |
+| t_rise | 44.1 ps | output 0.12 V to 1.08 V |
+| t_fall | 39.1 ps | output 1.08 V to 0.12 V |
+
+t_pHL and t_pLH differ by only about 4 %, so the 2:1 PMOS to NMOS width ratio gives well balanced pull-up and pull-down. A first estimate read from the plot (50 to 100 ps) was too high, which shows why delays are measured, not read off a waveform.
+
+![Delay measurement in ngspice](docs/images/inverter_06_delay_meas_tt_27C.png)
 
 ### Files
 
@@ -62,13 +75,12 @@ The schematic is wrapped in a symbol, so the same block can be reused in testben
 |------|---------|
 | `inverter/inverter.sch` | transistor-level schematic |
 | `inverter/inverter.sym` | symbol (block view) |
-| `inverter/inverter_tb.sch` | transient testbench with simulation commands |
+| `inverter/inverter_tb.sch` | transient testbench with simulation commands and delay measurements |
 
 ### Next for the inverter
-- Exact rise, fall and propagation delays with `.meas`
 - DC sweep: transfer curve, switching threshold, noise margins
 - Process corners (fast, slow) and temperature
 - Layout with DRC and LVS, post-layout delay
 - Ring oscillator and buffer chain
 
-Status: setup done, inverter schematic and first transient simulation done; delay measurement and DC sweep next.
+Status: setup done, inverter schematic, transient simulation and delay measurement done (t_pd 37.7 ps at 10 fF, typical corner); DC sweep next.

@@ -34,5 +34,11 @@ value=".lib cornerMOSlv.lib mos_tt
 .control
 save all
 tran 1p 6n
+meas tran tphl TRIG v(in) VAL=0.6 RISE=2 TARG v(out) VAL=0.6 FALL=2
+meas tran tplh TRIG v(in) VAL=0.6 FALL=2 TARG v(out) VAL=0.6 RISE=2
+meas tran trise TRIG v(out) VAL=0.12 RISE=2 TARG v(out) VAL=1.08 RISE=2
+meas tran tfall TRIG v(out) VAL=1.08 FALL=2 TARG v(out) VAL=0.12 FALL=2
+let tpd = (tphl + tplh) / 2
+print tpd
 write inverter_tb.raw
 .endc"}
