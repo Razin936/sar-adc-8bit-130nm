@@ -26,7 +26,7 @@ C {lab_pin.sym} 180 -60 0 0 {name=p3 sig_type=std_logic lab=out}
 C {gnd.sym} 130 20 0 0 {name=l2 lab=0}
 C {gnd.sym} 260 40 0 0 {name=l3 lab=0}
 C {gnd.sym} 180 60 0 0 {name=l4 lab=0}
-C {simulator_commands_shown.sym} -130 -220 0 0 {name=COMMANDS
+C {simulator_commands_shown.sym} -180 -320 0 0 {name=COMMANDS
 simulator=ngspice
 only_toplevel=false
 value=".lib cornerMOSlv.lib mos_tt

@@ -25,7 +25,7 @@ The first circuit is a CMOS inverter: the smallest complete circuit, used to lea
 | M1 | sg13_lv_nmos (1.2 V core) | 1 µm | 0.13 µm | source and body to vss |
 | M2 | sg13_lv_pmos (1.2 V core) | 2 µm | 0.13 µm | source and body to vdd |
 
-The PMOS is twice as wide as the NMOS because holes are slower than electrons. This balances pull-up and pull-down strength, so the inverter switches close to half the supply (to be confirmed with a DC sweep).
+The PMOS is twice as wide as the NMOS because holes are slower than electrons. This balances pull-up and pull-down strength, so the inverter switches close to half the supply (confirmed below with a DC sweep).
 
 ![Inverter schematic](docs/images/inverter_01_schematic.png)
 
@@ -69,6 +69,28 @@ t_pHL and t_pLH differ by only about 4 %, so the 2:1 PMOS to NMOS width ratio gi
 
 ![Delay measurement in ngspice](docs/images/inverter_06_delay_meas_tt_27C.png)
 
+### DC transfer curve (typical corner, 27 °C)
+
+A second testbench (`inverter_dc_tb.sch`) sweeps the input slowly from 0 to 1.2 V in 1 mV steps (`dc V2 0 1.2 1m`) and records the output. The slope of the curve (`deriv(v(out))`) gives the points where the gain is −1, which define the valid logic levels.
+
+![DC testbench](docs/images/inverter_07_dc_testbench.png)
+
+| Parameter | Value | Meaning |
+|-----------|-------|---------|
+| **V_M** | **0.617 V** | switching threshold (out = in); ideal is 0.6 V |
+| V_IL | 0.542 V | highest input read as a clean 0 (gain = −1) |
+| V_IH | 0.692 V | lowest input read as a clean 1 (gain = −1) |
+| V_OH | 1.150 V | output at V_IL |
+| V_OL | 0.045 V | output at V_IH |
+| **NM_L** | **0.497 V** | noise margin low, V_IL − V_OL (41 % of the supply) |
+| **NM_H** | **0.459 V** | noise margin high, V_OH − V_IH (38 % of the supply) |
+
+![Voltage transfer curve](docs/images/inverter_08_vtc_tt_27C.png)
+
+![DC sweep values in ngspice](docs/images/inverter_09_vtc_values_tt_27C.png)
+
+**Reading the results together:** V_M is 17 mV above half the supply, so the PMOS is slightly stronger than the NMOS. The transient result shows the same thing independently: t_pLH (pull-up) is slightly faster than t_pHL (pull-down). The transition region is only 0.15 V wide (V_IH − V_IL), so the inverter has high gain around V_M, the property that makes cross-coupled inverters a good comparator latch in the ADC.
+
 ### Files
 
 | File | Content |
@@ -76,11 +98,11 @@ t_pHL and t_pLH differ by only about 4 %, so the 2:1 PMOS to NMOS width ratio gi
 | `inverter/inverter.sch` | transistor-level schematic |
 | `inverter/inverter.sym` | symbol (block view) |
 | `inverter/inverter_tb.sch` | transient testbench with simulation commands and delay measurements |
+| `inverter/inverter_dc_tb.sch` | DC sweep testbench: transfer curve, threshold, noise margins |
 
 ### Next for the inverter
-- DC sweep: transfer curve, switching threshold, noise margins
 - Process corners (fast, slow) and temperature
 - Layout with DRC and LVS, post-layout delay
 - Ring oscillator and buffer chain
 
-Status: setup done, inverter schematic, transient simulation and delay measurement done (t_pd 37.7 ps at 10 fF, typical corner); DC sweep next.
+Status: setup done, inverter schematic, transient simulation, delay measurement (t_pd 37.7 ps at 10 fF) and DC sweep (V_M 0.617 V, noise margins about 0.5 V) done, all in the typical corner; process corners next.
