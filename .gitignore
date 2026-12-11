@@ -8,6 +8,7 @@ simulations/
 inverter/layout/drc_run_*/
 inverter/layout/backups/
 inverter/backups/
+inverter/layout/lvs_run_*/
 
 # Python
 __pycache__/

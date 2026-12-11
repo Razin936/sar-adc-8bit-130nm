@@ -145,6 +145,25 @@ The first DRC run found 6 violations, each fixed by reading the rule and the mar
 
 ![DRC clean](docs/images/inverter_12_drc_clean.png)
 
+
+### LVS (layout versus schematic)
+
+KLayout LVS with the IHP SG13G2 runset: **PASS, netlists match**
+(4 pins, 6 nets, 4 devices: nmos W=1u, pmos W=2u, L=0.13u, ntap1, ptap1).
+
+![LVS cross reference](docs/images/inverter_13_lvs_match.png)
+![LVS pass](docs/images/inverter_14_lvs_pass.png)
+
+Lessons from the first runs:
+
+| Problem | Cause | Fix |
+|---|---|---|
+| `.subckt` commented out (`**.subckt`) | Xschem top level not written as a subcircuit | Removed the `**` with `sed` |
+| All nets mismatched | Taps are extracted as devices (ntap1, ptap1) between the rail and the body net | Added both taps to the LVS netlist |
+| Transistors missing in the reference | `XM` lines are read as subcircuit calls | Used `M` (MOS) lines |
+
+The reference netlist is `inverter/layout/inverter_lvs.spice`.
+
 ### Files
 
 | File | Content |
@@ -162,4 +181,4 @@ The first DRC run found 6 violations, each fixed by reading the rule and the mar
 - Parasitic extraction and post-layout delay
 - Ring oscillator and buffer chain
 
-Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS next.
+Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS clean; post-layout simulation next.

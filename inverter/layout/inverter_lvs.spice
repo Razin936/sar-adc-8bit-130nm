@@ -1,0 +1,7 @@
+.subckt inverter vdd in out vss
+M1 out in vss sub sg13_lv_nmos w=1u l=0.13u ng=1 m=1
+M2 out in vdd well sg13_lv_pmos w=2u l=0.13u ng=1 m=1
+R1 vss sub ptap1 A=0.6084p P=3.12u
+R2 vdd well ntap1 A=0.6084p P=3.12u
+.ends
+.end
