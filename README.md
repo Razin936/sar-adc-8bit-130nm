@@ -238,4 +238,22 @@ Ideal model (`model/metrics_test.py`):
 ![FFT ideal](docs/images/model_02_fft_ideal.png)
 ![DNL INL ideal](docs/images/model_03_dnl_inl_ideal.png)
 
+### Error sweeps
+
+`model/error_sweep.py` adds one error at a time (seeded, reproducible):
+
+| Error | Result |
+|---|---|
+| Sampling noise (kT/C) | ENOB 7.47 at 0.3 LSB rms; 0.3 LSB needs only about 2 fF |
+| Comparator noise | Same effect as sampling noise |
+| Comparator offset | No ENOB loss up to 6 LSB (28 mV), then the signal clips |
+| Unit cap mismatch | DNL 95 % < 0.5 LSB needs sigma_u below about 1.5 % |
+
+Capacitor mismatch, not kT/C noise, sets the unit capacitor size at 8 bit.
+
+![Noise sweep](docs/images/model_04_noise_sweep.png)
+![Offset sweep](docs/images/model_05_offset_sweep.png)
+![Mismatch sweep](docs/images/model_06_mismatch_sweep.png)
+![Mismatch example](docs/images/model_07_dnl_inl_mismatch_example.png)
+
 Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS clean; post-layout simulation next.

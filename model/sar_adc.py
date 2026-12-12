@@ -42,4 +42,20 @@ class SarAdc:
         return code
 
     def convert_array(self, vins):
-        return np.array([self.convert(v) for v in vins])
+        """Same algorithm as convert(), done for all samples at once (fast)."""
+        v = np.asarray(vins, dtype=float)
+        v = v + self.sample_noise * self.rng.standard_normal(v.shape)
+        bits = np.zeros((v.size, self.n_bits))
+        for i in range(self.n_bits):          # MSB first
+            bits[:, i] = 1
+            vdac = self.vref * (bits @ self.caps[:self.n_bits]) / self.c_total
+            noise = self.comp_noise * self.rng.standard_normal(v.shape)
+            bits[:, i] = (v + self.comp_offset + noise >= vdac)
+        return (bits @ 2 ** np.arange(self.n_bits - 1, -1, -1)).astype(int)
+
+
+def mismatched_caps(n_bits, sigma_unit, rng):
+    """Random capacitor array for Monte Carlo. A cap of w unit caps is built from
+    w units, so its absolute error grows with sqrt(w) (errors add like noise)."""
+    w = np.array([2 ** (n_bits - 1 - i) for i in range(n_bits)] + [1], dtype=float)
+    return w + sigma_unit * np.sqrt(w) * rng.standard_normal(w.size)
