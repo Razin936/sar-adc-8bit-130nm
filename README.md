@@ -164,6 +164,26 @@ Lessons from the first runs:
 
 The reference netlist is `inverter/layout/inverter_lvs.spice`.
 
+
+### Post-layout simulation
+
+Parasitic extraction with Magic (`inverter/layout/pex.tcl`): drain/source areas and
+6 wiring capacitances (about 0.5 fF on `out`). The extracted netlist replaces the
+schematic inverter in the same testbench (tt, 27 C, 10 fF load).
+
+| Measurement | Schematic | Post-layout | Change |
+|---|---|---|---|
+| tpHL | 38.5 ps | 39.4 ps | +0.9 ps |
+| tpLH | 36.9 ps | 37.8 ps | +0.9 ps |
+| tpd | 37.7 ps | 38.6 ps | +0.9 ps (+2.4 %) |
+| trise | 44.1 ps | 45.6 ps | +1.5 ps |
+| tfall | 39.1 ps | 40.5 ps | +1.4 ps |
+
+The 10 fF load dominates, so the layout adds only about 2 %. With a small load
+(one gate input, 1 to 2 fF) the parasitics would matter much more.
+
+![Post-layout delay](docs/images/inverter_15_post_layout_delay.png)
+
 ### Files
 
 | File | Content |

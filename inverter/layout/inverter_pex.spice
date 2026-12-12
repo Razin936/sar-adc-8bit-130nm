@@ -1,0 +1,10 @@
+* NGSPICE file created from inverter.ext - technology: ihp-sg13g2
+
+X0 vss in out vss sg13_lv_nmos ad=0.34p pd=2.68u as=0.34p ps=2.68u w=1u l=0.13u
+X1 vdd in out vdd sg13_lv_pmos ad=0.68p pd=4.68u as=0.68p ps=4.68u w=2u l=0.13u
+C0 out vdd 0.23008f
+C1 out in 0.05012f
+C2 vdd in 0.13476f
+C3 in vss 0.16169f
+C4 vdd vss 0.18489f
+C5 out vss 0.21017f
