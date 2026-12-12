@@ -218,4 +218,24 @@ vref = 1.2 V.
 
 ![Ideal staircase](docs/images/model_01_ideal_staircase.png)
 
+### Metrics
+
+`model/metrics.py`: FFT test with a coherent sine (4096 points, 127 cycles) for
+SNDR, SFDR and ENOB, and a ramp histogram test (64 hits per code) for DNL and INL.
+The same functions will grade the transistor-level simulation and the hardware
+test bench.
+
+Ideal model (`model/metrics_test.py`):
+
+| Metric | Result | Theory |
+|---|---|---|
+| SNDR | 49.97 dB | 49.92 dB |
+| SFDR | 67.6 dB | |
+| ENOB | 8.01 bit | 8.00 bit |
+| DNL / INL | 0.000 / 0.000 LSB | 0 / 0 |
+| Missing codes | 0 | 0 |
+
+![FFT ideal](docs/images/model_02_fft_ideal.png)
+![DNL INL ideal](docs/images/model_03_dnl_inl_ideal.png)
+
 Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS clean; post-layout simulation next.
