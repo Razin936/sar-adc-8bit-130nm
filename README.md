@@ -201,4 +201,21 @@ The 10 fF load dominates, so the layout adds only about 2 %. With a small load
 - Parasitic extraction and post-layout delay
 - Ring oscillator and buffer chain
 
+## Step 1: Python system model
+
+Behavioural model of the 8-bit SAR ADC in `model/` (numpy, scipy, matplotlib).
+Before any transistor design, the full converter is modelled and the block specs
+are derived from an error budget.
+
+### Ideal model
+
+`model/sar_adc.py`: binary capacitor DAC (128, 64, ..., 1 unit caps + 1 dummy = 256)
+and an 8-step binary search. Error parameters (cap mismatch, comparator offset and
+noise, sampling noise) are part of the interface and set to zero here.
+
+Ramp test (`model/ramp_test.py`): all 256 codes, monotonic, 1 LSB = 4.688 mV at
+vref = 1.2 V.
+
+![Ideal staircase](docs/images/model_01_ideal_staircase.png)
+
 Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS clean; post-layout simulation next.
