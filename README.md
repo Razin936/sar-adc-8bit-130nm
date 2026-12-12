@@ -256,4 +256,29 @@ Capacitor mismatch, not kT/C noise, sets the unit capacitor size at 8 bit.
 ![Mismatch sweep](docs/images/model_06_mismatch_sweep.png)
 ![Mismatch example](docs/images/model_07_dnl_inl_mismatch_example.png)
 
+
+### Error budget and block specs
+
+`model/budget.py` splits the allowed ENOB loss (8.0 to 7.5 bit) into 50 % thermal
+noise, 30 % capacitor mismatch and 20 % margin, sizes the unit capacitor from IHP
+SG13G2 MIM data (1.5 fF/um2, 0.04 fF/um perimeter; matching coefficient assumed
+1 %um, covered by a factor 3 margin) and derives the timing for 1 MS/s.
+
+| Block | Spec |
+|---|---|
+| Unit capacitor | MIM 2.0 x 2.0 um, Cu = 6.3 fF, sigma about 0.5 % |
+| DAC total | 256 Cu = 1.62 pF, kT/C noise 51 uV rms (0.01 LSB) |
+| Comparator noise | <= 0.96 mV rms (0.20 LSB) |
+| Comparator offset | <= 14 mV (3 sigma) |
+| Timing | 250 ns sampling + 9 x 83 ns cycles (about 12 MHz) |
+| Per cycle | DAC settling 50 ns, comparator decision 33 ns |
+| Switches | Sampling Ron <= 25 kOhm, MSB DAC switch Ron <= 10 kOhm |
+
+Check with all errors at their limits (100 chips): ENOB median 7.63, worst 7.60
+(100/100 above 7.5), |DNL| 0.17 LSB, |INL| 0.12 LSB (95 % of chips).
+
+![Unit cap choice](docs/images/model_08_unit_cap_choice.png)
+![Spec check](docs/images/model_09_spec_check.png)
+
+
 Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS clean; post-layout simulation next.

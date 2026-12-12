@@ -30,10 +30,13 @@ def fft_metrics(codes, cycles):
     return {"sndr": sndr, "sfdr": sfdr, "enob": enob, "spectrum_dbc": db}
 
 
-def ramp_codes(adc, hits_per_code=64):
-    """Slow ramp over the full range, `hits_per_code` samples per ideal code."""
-    n = 2 ** adc.n_bits * hits_per_code
-    vin = np.arange(n) * adc.vref / n
+def ramp_codes(adc, hits_per_code=64, overrange_lsb=8):
+    """Slow ramp, `hits_per_code` samples per ideal code. The ramp starts
+    `overrange_lsb` below 0 V and ends the same amount above vref, so an offset
+    cannot cut off the first or last inner code (those would show fake DNL)."""
+    lsb = adc.vref / 2 ** adc.n_bits
+    k = np.arange(-overrange_lsb * hits_per_code, (2 ** adc.n_bits + overrange_lsb) * hits_per_code)
+    vin = k * lsb / hits_per_code
     return adc.convert_array(vin)
 
 
