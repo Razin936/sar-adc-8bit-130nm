@@ -1,0 +1,37 @@
+* StrongARM latch comparator, IHP SG13G2 low-voltage MOS (1.2 V)
+*
+*   clk low  : reset, nodes p, q, x, y pulled to vdd, outputs low
+*   clk high : evaluate, input pair discharges p/q, cross-coupled latch
+*              regenerates x/y to vdd/vss, inverters give clean outputs
+*   inp > inn : outp = 1, outn = 0
+*
+* VERSION 1 (kept for comparison, see strongarm.spice for the current design)
+* Sizes (first version):
+*   input pair  W 8u  L 0.5u  (large area: offset sigma about 2.8 mV, low noise)
+*   tail        W 4u  L 0.13u
+*   latch nmos  W 2u  L 0.13u,  latch pmos W 2u L 0.13u
+*   reset pmos  W 1u  L 0.13u
+*   output inverters = the warm-up inverter (nmos 1u, pmos 2u)
+
+.subckt strongarm clk inp inn outp outn vdd vss mm_in=1 mm_rest=1
+* tail switch
+XM0  tail clk vss  vss sg13_lv_nmos w=4u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+* input pair
+XM1  p    inp tail vss sg13_lv_nmos w=8u l=0.5u  ng=1 m=1 mm_ok={mm_in}
+XM2  q    inn tail vss sg13_lv_nmos w=8u l=0.5u  ng=1 m=1 mm_ok={mm_in}
+* cross-coupled latch
+XM3  x    y   p    vss sg13_lv_nmos w=2u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+XM4  y    x   q    vss sg13_lv_nmos w=2u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+XM5  x    y   vdd  vdd sg13_lv_pmos w=2u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+XM6  y    x   vdd  vdd sg13_lv_pmos w=2u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+* reset switches
+XM7  p    clk vdd  vdd sg13_lv_pmos w=1u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+XM8  q    clk vdd  vdd sg13_lv_pmos w=1u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+XM9  x    clk vdd  vdd sg13_lv_pmos w=1u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+XM10 y    clk vdd  vdd sg13_lv_pmos w=1u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+* output inverters (x falls when inp > inn, so outp = not x)
+XM11 outp x   vss  vss sg13_lv_nmos w=1u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+XM12 outp x   vdd  vdd sg13_lv_pmos w=2u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+XM13 outn y   vss  vss sg13_lv_nmos w=1u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+XM14 outn y   vdd  vdd sg13_lv_pmos w=2u l=0.13u ng=1 m=1 mm_ok={mm_rest}
+.ends strongarm

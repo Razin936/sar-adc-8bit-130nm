@@ -399,4 +399,28 @@ latch time constant is about 34 ps.
 
 ![Comparator corners](docs/images/comp_03_corners.png)
 
+#### Offset (Monte Carlo)
+
+`comparator/offset_mc.py` uses the IHP mismatch models (`mos_tt_mismatch`, every
+transistor gets a random threshold shift of 3.9 mV um / sqrt(WL)). Each run is one
+virtual chip with a fixed seed; a slow differential ramp (0.1 mV per clock) finds
+the input where the comparator flips. 100 runs in parallel on 4 cores.
+
+| Version | Latch nmos / pmos | Offset sigma | Of spec (4.7 mV) | Worst of 100 |
+|---|---|---|---|---|
+| v1 (`strongarm_v1.spice`) | 2u / 0.13u | 4.61 mV | 98 % | 12.3 mV |
+| **v2 (`strongarm.spice`)** | **4u / 0.26u** | **3.55 mV** | **76 %** | **9.8 mV** |
+
+v1 passed with only 2 % margin. The input pair alone gives 2.76 mV (Pelgrom), so
+about sqrt(4.61² - 2.76²) = 3.7 mV came from the small latch transistors. Four
+times the latch area halves that part, as measured in v2.
+
+Measurement lesson: with a ramp starting at -15 mV, one run decided at the very
+first clock (still settling from power-up) and was recorded as -14.9 mV. Starting
+the ramp at -25 mV, and flagging first-clock decisions as out of range, removed
+this artifact.
+
+![Offset Monte Carlo v1](docs/images/comp_04_offset_mc_v1.png)
+![Offset Monte Carlo v2](docs/images/comp_04_offset_mc_v2.png)
+
 Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; comparator decision time and corners done (worst case 749 ps, spec 33 ns); offset Monte Carlo next.
