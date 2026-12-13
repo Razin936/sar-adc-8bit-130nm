@@ -25,3 +25,6 @@ __pycache__/
 *.fst
 sim_build/
 results.xml
+
+# Comparator ngspice runs
+comparator/sim/

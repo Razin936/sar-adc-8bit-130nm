@@ -347,4 +347,27 @@ The badge at the top of this page shows the current state.
 | RTL versus Python model (cocotb) | 0 of 8448 codes differ, ENOB 8.01 bit |
 | Offset build (2 LSB) | Model with the same offset: 0 mismatches |
 
+## Step 3: Transistor-level blocks
+
+### Comparator: StrongARM latch
+
+`comparator/strongarm.spice`: 15 transistors in IHP SG13G2 (1.2 V): clocked tail,
+input pair W 8u L 0.5u (sized for offset with the IHP mismatch model,
+3.9 mV um / sqrt(WL)), cross-coupled latch, reset switches and the warm-up
+inverter as output buffer. Simulated from Python (`comparator/spice.py`, ngspice).
+
+`comparator/tran_test.py` (tt, 27 C, 12 MHz clock, common mode 0.6 V):
+
+| Input difference | Decision time |
+|---|---|
+| 100 mV | 176 ps |
+| 1 mV | 324 ps |
+| 1 uV | 552 ps |
+
+Spec 33 ns: met with a factor 60 margin. About 78 ps per decade of input, so the
+latch time constant is about 34 ps.
+
+![Comparator waveforms](docs/images/comp_01_waveforms.png)
+![Decision time](docs/images/comp_02_decision_time.png)
+
 Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS clean; post-layout simulation next.
