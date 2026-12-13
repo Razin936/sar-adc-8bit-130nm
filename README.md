@@ -443,4 +443,37 @@ this artifact (same seed, now 9.8 mV worst case).
 ![Offset Monte Carlo v1](docs/images/comp_04_offset_mc_v1.png)
 ![Offset Monte Carlo v2](docs/images/comp_04_offset_mc_v2.png)
 
+
+#### Noise
+
+`comparator/noise_test.py`: ngspice has no transistor noise in transient
+simulations, so the thermal noise of the two input transistors (the dominant
+contributor) is added as a source in series with each gate: density
+4kT gamma / gm with gm = 1.78 mS from a DC operating point of the IHP device
+(8u / 0.5u, 321 uA), gamma = 1. Measured like on silicon: for each input from
+−1.5 to +1.5 mV the comparator decides 200 times, and the fraction of outp = 1
+follows a Gaussian step whose width is the input-referred noise.
+
+| Input | outp = 1 |
+|---|---|
+| −0.75 mV | 1.5 % |
+| −0.25 mV | 24 % |
+| 0 mV | 55.5 % |
+| +0.25 mV | 78 % |
+| +0.75 mV | 99.5 % |
+
+**Input-referred noise: sigma 0.31 mV rms** (spec 0.96 mV, 32 %), centre −0.02 mV.
+This is 0.07 LSB, and 3 times larger than the 0.1 mV where the simulated decision
+time stops growing, so that plateau has no effect in practice.
+
+![Comparator noise](docs/images/comp_05_noise.png)
+
+#### Comparator summary
+
+| Spec | Required | Achieved | Of spec |
+|---|---|---|---|
+| Decision time | ≤ 33 ns | 342 ps (worst corner 626 ps) | 2 % |
+| Offset sigma | ≤ 4.7 mV | 3.55 mV | 76 % |
+| Noise sigma | ≤ 0.96 mV | 0.31 mV | 32 % |
+
 Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; comparator v2: decision time, corners and offset done (342 ps at 1 mV, worst 626 ps, offset sigma 3.55 mV); noise next.
