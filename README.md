@@ -281,4 +281,15 @@ Check with all errors at their limits (100 chips): ENOB median 7.63, worst 7.60
 ![Spec check](docs/images/model_09_spec_check.png)
 
 
+## Step 2: SystemVerilog model and automatic tests
+
+### Analog real-number model
+
+`rtl/sar_analog_rnm.sv`: sample-and-hold, binary capacitor DAC and comparator in
+SystemVerilog with `real` voltages (offset and noise as parameters), matching the
+Python model. `rtl/tb_analog.sv` drives it with a hand-written binary search:
+0.3 / 0.6 / 0.75 / 0.9 V give codes 64 / 128 / 160 / 192, all as expected
+(Icarus Verilog, `iverilog -g2012`).
+
+
 Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS clean; post-layout simulation next.

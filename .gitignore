@@ -18,3 +18,10 @@ __pycache__/
 
 # Editor
 .vscode/
+
+# Verilog and cocotb simulation outputs
+*.vvp
+*.vcd
+*.fst
+sim_build/
+results.xml
