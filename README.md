@@ -301,5 +301,17 @@ back to back: 12 cycles at 12 MHz = 1 us per sample = 1 MS/s, as in the timing b
 0 errors, one result every 12 clock cycles (1.00 MS/s).
 Verilator lint (`-Wall`): clean. Yosys synthesis: 187 generic cells.
 
+### Complete ADC (top level)
+
+`rtl/sar_adc_top.sv` connects the SAR logic and the analog real-number model; the
+comparator decides on the falling clock edge. `rtl/tb_sar_adc_top.sv` runs the ADC
+continuously at 1 MS/s with a slow ramp (16384 conversions, 64 per code):
+all 256 codes, 0 wrong codes, 0 non-monotonic steps, exactly 64 hits per code.
+
+Waveform (GTKWave, first 4 conversions at 0 V input): 3 sampling cycles, then the
+binary search 0x80, 0x40, ... 0x01, a `done` pulse and the next conversion 1 us later.
+
+![RTL waveform](docs/images/rtl_01_waveform.png)
+
 
 Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS clean; post-layout simulation next.
