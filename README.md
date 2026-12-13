@@ -329,4 +329,22 @@ Run with `python3 tests/test_sar_adc.py`.
 
 ![RTL versus model](docs/images/rtl_02_cocotb_vs_model.png)
 
+### Continuous integration
+
+`.github/workflows/tests.yml` runs on every push (GitHub Actions, Ubuntu 24.04,
+about 1 minute): Python system model checks, Verilator lint of the SAR logic, the
+three SystemVerilog testbenches (each must print PASS) and the cocotb tests
+(RTL versus Python model). The result plots are kept as a downloadable artifact.
+The badge at the top of this page shows the current state.
+
+### Step 2 summary
+
+| Check | Result |
+|---|---|
+| Analog RNM (hand-driven binary search) | 6 of 6 voltages correct |
+| SAR logic alone, all codes | 256 of 256, 12 cycles per sample = 1 MS/s, lint clean |
+| Complete ADC, ramp | 16384 conversions, 0 wrong codes, monotonic |
+| RTL versus Python model (cocotb) | 0 of 8448 codes differ, ENOB 8.01 bit |
+| Offset build (2 LSB) | Model with the same offset: 0 mismatches |
+
 Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS clean; post-layout simulation next.
