@@ -62,26 +62,35 @@ fig.suptitle("StrongARM comparator in IHP SG13G2, 1.2 V, 12 MHz clock, common mo
 fig.tight_layout(); fig.savefig(OUT / "comp_01_waveforms.png", dpi=120)
 
 # ---- 2. decision time versus input difference --------------------------------
+# Both polarities: for a symmetric circuit +vd must make outp win and -vd outn,
+# with the same delay. Tight solver tolerances, because at microvolt inputs the
+# default accuracy (reltol 1e-3) can act like a hidden offset of the simulator.
 vds = [100e-3, 10e-3, 1e-3, 100e-6, 10e-6, 1e-6]
 delays = []
+print("input        | outp wins at +vd | outn wins at -vd")
 for v in vds:
-    net = header() + f"""
+    row = []
+    for sign, out in ((+1, "outp"), (-1, "outn")):
+        net = header() + f"""
+.option reltol=1e-5 vntol=1e-8 abstol=1e-13
 Vdd  vdd 0 1.2
 Vclk clk 0 pulse(0 1.2 {T/2} 50p 50p {T/2 - 50e-12} {T})
-Vinp inp 0 {VCM + v/2}
-Vinn inn 0 {VCM - v/2}
+Vinp inp 0 {VCM + sign * v/2}
+Vinn inn 0 {VCM - sign * v/2}
 X1 clk inp inn outp outn vdd 0 strongarm
 Cp outp 0 10f
 Cn outn 0 10f
 .control
-tran 2p {T}
-meas tran tdec TRIG v(clk) VAL=0.6 RISE=1 TARG v(outp) VAL=0.6 RISE=1
+tran 1p {T/2 + 3e-9}
+meas tran tdec TRIG v(clk) VAL=0.6 RISE=1 TARG v({out}) VAL=0.6 RISE=1
 .endc
 .end
 """
-    meas, _ = run(net, "delay")
-    delays.append(meas.get("tdec", np.nan))
-    print(f"input {v * 1e3:9.4f} mV -> decision time {delays[-1] * 1e12:7.0f} ps")
+        meas, _ = run(net, "delay")
+        row.append(meas.get("tdec", np.nan))
+    delays.append(np.nanmean(row))
+    txt = ["   wrong side!  " if np.isnan(r) else f"{r * 1e12:9.0f} ps     " for r in row]
+    print(f"{v * 1e3:9.4f} mV | {txt[0]} | {txt[1]}")
 
 fig, ax = plt.subplots(figsize=(7, 4))
 ax.semilogx(np.array(vds) * 1e3, np.array(delays) * 1e9, "o-")

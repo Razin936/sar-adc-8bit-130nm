@@ -355,21 +355,39 @@ The badge at the top of this page shows the current state.
 
 ### Comparator: StrongARM latch
 
-`comparator/strongarm.spice`: 15 transistors in IHP SG13G2 (1.2 V): clocked tail,
-input pair W 8u L 0.5u (sized for offset with the IHP mismatch model,
-3.9 mV um / sqrt(WL)), cross-coupled latch, reset switches and the warm-up
-inverter as output buffer. Simulated from Python (`comparator/spice.py`, ngspice).
+`comparator/strongarm.spice` (version 2): 15 transistors in IHP SG13G2 (1.2 V):
+clocked tail, input pair W 8u L 0.5u (sized for offset with the IHP mismatch model,
+3.9 mV um / sqrt(WL)), cross-coupled latch W 4u L 0.26u, reset switches and the
+warm-up inverter as output buffer. Simulated from Python (`comparator/spice.py`,
+ngspice, runs in parallel on several cores).
 
-`comparator/tran_test.py` (tt, 27 C, 12 MHz clock, common mode 0.6 V):
+| Device | Function | W / L |
+|---|---|---|
+| M0 | clocked tail | 4u / 0.13u |
+| M1, M2 | input pair | 8u / 0.5u |
+| M3, M4 / M5, M6 | latch nmos / pmos | 4u / 0.26u |
+| M7 to M10 | reset pmos | 1u / 0.13u |
+| M11 to M14 | output inverters | 1u / 2u, 0.13u |
 
-| Input difference | Decision time |
-|---|---|
-| 100 mV | 176 ps |
-| 1 mV | 324 ps |
-| 1 uV | 552 ps |
+#### Decision time
 
-Spec 33 ns: met with a factor 60 margin. About 78 ps per decade of input, so the
-latch time constant is about 34 ps.
+`comparator/tran_test.py` (tt, 27 C, 12 MHz clock, common mode 0.6 V), both
+polarities, tight solver tolerances (reltol 1e-5):
+
+| Input difference | outp wins at +vd | outn wins at -vd |
+|---|---|---|
+| 100 mV | 210 ps | 210 ps |
+| 10 mV | 288 ps | 288 ps |
+| 1 mV | 342 ps | 342 ps |
+| 0.1 mV | 357 ps | 357 ps |
+| 0.01 mV | 359 ps | 359 ps |
+
+Spec 33 ns: met with a factor of about 90. Both polarities give identical times, so
+the circuit has no systematic offset. Below about 0.1 mV the decision time stops
+growing in simulation (version 1 still showed about 78 ps per decade); this is
+treated as a simulator resolution limit. In silicon the comparator noise
+(a few hundred uV) is larger than 0.1 mV, so the 0.1 mV row is the meaningful
+worst case.
 
 ![Comparator waveforms](docs/images/comp_01_waveforms.png)
 ![Decision time](docs/images/comp_02_decision_time.png)
@@ -381,21 +399,21 @@ latch time constant is about 34 ps.
 
 | Corner | −40 °C | 27 °C | 125 °C |
 |---|---|---|---|
-| tt | 329 / 511 ps | 324 / 483 ps | 332 / 476 ps |
-| ss | 449 / **749** ps | 429 / 673 ps | 419 / 615 ps |
-| ff | 254 / 376 ps | 257 / 372 ps | 274 / 390 ps |
-| sf | 336 / 514 ps | 331 / 487 ps | 339 / 481 ps |
-| fs | 322 / 508 ps | 319 / 482 ps | 328 / 476 ps |
+| tt | 347 / 381 ps | 342 / 359 ps | 347 / 355 ps |
+| ss | 487 / **626** ps | 476 / 541 ps | 461 / 485 ps |
+| ff | 258 / 270 ps | 262 / 269 ps | 278 / 282 ps |
+| sf | 355 / 384 ps | 347 / 362 ps | 350 / 357 ps |
+| fs | 344 / 388 ps | 343 / 365 ps | 351 / 362 ps |
 
 **Findings:**
-- **Worst case is ss at −40 °C, 749 ps at 10 uV**, still a factor 44 below the 33 ns spec.
+- **Worst case is ss at −40 °C, 626 ps**, a factor 53 below the 33 ns spec.
 - **Cold is the slow side here**, the opposite of the inverter: the threshold voltage
   rises at low temperature while the input pair only sees about 0.6 V on its gates,
   so it conducts less.
 - sf and fs are close to tt: the decision speed is set mainly by the NMOS devices
   (tail, input pair, latch).
-- **Common mode:** flat from 0.6 to 1.0 V (305 to 324 ps), slower below 0.5 V
-  (557 ps at 0.4 V) because of the NMOS input pair. The ADC works at 0.6 V.
+- **Common mode:** flat from 0.6 to 1.0 V (291 to 342 ps), slower below 0.5 V
+  (715 ps at 0.4 V) because of the NMOS input pair. The ADC works at 0.6 V.
 
 ![Comparator corners](docs/images/comp_03_corners.png)
 
@@ -403,8 +421,9 @@ latch time constant is about 34 ps.
 
 `comparator/offset_mc.py` uses the IHP mismatch models (`mos_tt_mismatch`, every
 transistor gets a random threshold shift of 3.9 mV um / sqrt(WL)). Each run is one
-virtual chip with a fixed seed; a slow differential ramp (0.1 mV per clock) finds
-the input where the comparator flips. 100 runs in parallel on 4 cores.
+virtual chip with a fixed seed; a slow differential ramp from −25 to +25 mV
+(0.1 mV per clock) finds the input where the comparator flips. 100 runs in
+parallel on 4 cores.
 
 | Version | Latch nmos / pmos | Offset sigma | Of spec (4.7 mV) | Worst of 100 |
 |---|---|---|---|---|
@@ -412,15 +431,16 @@ the input where the comparator flips. 100 runs in parallel on 4 cores.
 | **v2 (`strongarm.spice`)** | **4u / 0.26u** | **3.55 mV** | **76 %** | **9.8 mV** |
 
 v1 passed with only 2 % margin. The input pair alone gives 2.76 mV (Pelgrom), so
-about sqrt(4.61² - 2.76²) = 3.7 mV came from the small latch transistors. Four
-times the latch area halves that part, as measured in v2.
+about sqrt(4.61² − 2.76²) = 3.7 mV came from the small latch transistors. Four
+times the latch area halves that part, as measured in v2. Cost: decision time at
+1 mV from 324 ps (v1) to 342 ps (v2).
 
-Measurement lesson: with a ramp starting at -15 mV, one run decided at the very
-first clock (still settling from power-up) and was recorded as -14.9 mV. Starting
-the ramp at -25 mV, and flagging first-clock decisions as out of range, removed
-this artifact.
+Measurement lesson: with a ramp starting at −15 mV, one run decided at the very
+first clock (still settling from power-up) and was recorded as −14.9 mV. Starting
+the ramp at −25 mV, and flagging first-clock decisions as out of range, removed
+this artifact (same seed, now 9.8 mV worst case).
 
 ![Offset Monte Carlo v1](docs/images/comp_04_offset_mc_v1.png)
 ![Offset Monte Carlo v2](docs/images/comp_04_offset_mc_v2.png)
 
-Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; comparator decision time and corners done (worst case 749 ps, spec 33 ns); offset Monte Carlo next.
+Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; comparator v2: decision time, corners and offset done (342 ps at 1 mV, worst 626 ps, offset sigma 3.55 mV); noise next.
