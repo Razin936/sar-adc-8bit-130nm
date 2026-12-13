@@ -291,5 +291,15 @@ Python model. `rtl/tb_analog.sv` drives it with a hand-written binary search:
 0.3 / 0.6 / 0.75 / 0.9 V give codes 64 / 128 / 160 / 192, all as expected
 (Icarus Verilog, `iverilog -g2012`).
 
+### SAR logic
+
+`rtl/sar_logic.v`: synthesizable Verilog-2005 state machine
+(IDLE, SAMPLE 3 cycles, CONVERT 8 cycles, OUTPUT). With `start` held high it runs
+back to back: 12 cycles at 12 MHz = 1 us per sample = 1 MS/s, as in the timing budget.
+
+`rtl/tb_sar_logic.sv` tests all 256 codes with an ideal digital comparator:
+0 errors, one result every 12 clock cycles (1.00 MS/s).
+Verilator lint (`-Wall`): clean. Yosys synthesis: 187 generic cells.
+
 
 Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS clean; post-layout simulation next.
