@@ -476,4 +476,18 @@ time stops growing, so that plateau has no effect in practice.
 | Offset sigma | ≤ 4.7 mV | 3.55 mV | 76 % |
 | Noise sigma | ≤ 0.96 mV | 0.31 mV | 32 % |
 
+
+#### Schematic
+
+`comparator/strongarm.sch` (Xschem, IHP `sg13_lv_nmos` / `sg13_lv_pmos`
+symbols, nets connected by labels, pins clk, inp, inn, outp, outn, vdd, vss).
+Body and source are joined with a short wire where they share a net.
+
+![Comparator schematic](docs/images/comp_06_schematic.png)
+
+The drawing is checked against the simulated netlist: Xschem writes its
+netlist from the terminal (`xschem -x -n -s -q -o comparator/simulations
+comparator/strongarm.sch`), and `comparator/compare_netlists.py` compares every
+transistor (model, drain, gate, source, body, W, L, ng, m): **15 of 15 match**.
+
 Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; comparator v2: decision time, corners and offset done (342 ps at 1 mV, worst 626 ps, offset sigma 3.55 mV); noise next.
