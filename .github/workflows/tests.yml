@@ -1,0 +1,64 @@
+# Runs every test of the SAR ADC project on each push and pull request:
+# Python system model, Verilator lint, SystemVerilog testbenches and cocotb
+# (RTL versus Python model). A failing check turns the badge red.
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install simulators (Icarus Verilog, Verilator)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog verilator
+          iverilog -V 2>&1 | head -1
+          verilator --version
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Python packages
+        run: pip install -r model/requirements.txt cocotb
+
+      - name: Python system model (ideal model and metrics)
+        run: |
+          python3 model/ramp_test.py
+          python3 model/metrics_test.py | tee metrics.log
+          grep -q "ENOB = 8.0" metrics.log
+          grep -q "missing codes = 0" metrics.log
+
+      - name: Lint the SAR logic (Verilator -Wall)
+        run: verilator --lint-only -Wall rtl/sar_logic.v
+
+      - name: SystemVerilog testbenches
+        working-directory: rtl
+        run: |
+          for tb in "tb_analog sar_analog_rnm.sv" \
+                    "tb_sar_logic sar_logic.v" \
+                    "tb_sar_adc_top sar_adc_top.sv sar_logic.v sar_analog_rnm.sv"; do
+            set -- $tb
+            name=$1; shift
+            iverilog -g2012 -o $name.vvp $name.sv "$@"
+            vvp -n $name.vvp | tee $name.log
+            grep -q "^PASS" $name.log || { echo "::error::$name failed"; exit 1; }
+          done
+
+      - name: cocotb tests (RTL versus Python model)
+        run: python3 tests/test_sar_adc.py
+
+      - name: Keep the result plots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plots
+          path: docs/images/*.png

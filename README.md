@@ -1,4 +1,5 @@
 # 8-bit SAR ADC in 130 nm (IHP SG13G2)
+[![tests](https://github.com/Razin936/sar-adc-8bit-130nm/actions/workflows/tests.yml/badge.svg)](https://github.com/Razin936/sar-adc-8bit-130nm/actions/workflows/tests.yml)
 
 An 8-bit successive-approximation (SAR) analog-to-digital converter, designed from scratch in the IHP SG13G2 130 nm open PDK with open-source tools.
 
