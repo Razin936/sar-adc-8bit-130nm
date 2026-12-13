@@ -314,4 +314,18 @@ binary search 0x80, 0x40, ... 0x01, a `done` pulse and the next conversion 1 us 
 ![RTL waveform](docs/images/rtl_01_waveform.png)
 
 
+### cocotb tests: RTL versus Python model
+
+`tests/test_sar_adc.py` drives `sar_adc_top` from Python (cocotb 2.1, Icarus Verilog),
+grades it with `model/metrics.py` and compares every code with the Python model.
+Run with `python3 tests/test_sar_adc.py`.
+
+| Test | Result |
+|---|---|
+| Sine, 4096 samples | SNDR 49.97 dB, ENOB 8.01 bit, 0 of 4096 codes differ from the model |
+| Ramp, 16 hits per code | DNL 0.000, INL 0.000 LSB, no missing codes, 0 of 4352 codes differ |
+| RTL rebuilt with 2 LSB comparator offset | Model with the same offset: 0 mismatches |
+
+![RTL versus model](docs/images/rtl_02_cocotb_vs_model.png)
+
 Status: setup done; inverter schematic, transient, delay, DC sweep and corner sweep done (worst-case t_pd 45.7 ps at 10 fF, ss / 125 °C); layout DRC clean; LVS clean; post-layout simulation next.
