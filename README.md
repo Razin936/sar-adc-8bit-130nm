@@ -517,4 +517,32 @@ bootstrapped switch with constant gate-source voltage.
 ![Switch on-resistance](docs/images/sw_01_ron.png)
 ![Sampled sine FFT](docs/images/sw_02_sampled_fft.png)
 
+#### Bootstrapped switch
+
+`sampler/bootstrap.spice`: 10 transistors and a boost capacitor (200 fF, ideal
+for now). In hold, Cb is charged to vdd and the switch gate is pulled to vss
+(through the M4a / M4b stack, because the gate reaches 2 x vdd in track). In track,
+Cb sits between the input and the gate, so the gate follows the input at
+vin + vdd and the gate-source voltage, and with it Ron, stays nearly constant.
+
+`sampler/bootstrap_test.py` (tt, 27 C):
+
+| vin | Gate minus input | Ron |
+|---|---|---|
+| 0 V | 1.096 V | 180 Ohm |
+| 0.6 V | 1.077 V | 218 Ohm |
+| 1.2 V | 1.054 V | 263 Ohm |
+
+| Switch | Ron variation | SNDR | SFDR | ENOB |
+|---|---|---|---|---|
+| NMOS | clips above 0.8 V | 12.2 dB | 12.8 dB | 1.73 bit |
+| Transmission gate | factor 7 | 55.6 dB | 57.1 dB | 8.94 bit |
+| **Bootstrapped** | **factor 1.46** | **74.9 dB** | **75.9 dB** | **12.15 bit** |
+
+The remaining rise of Ron with the input is the body effect of the main switch
+(body at vss, source following the input).
+
+![Bootstrap gate drive and Ron](docs/images/sw_03_bootstrap_ron.png)
+![Bootstrap versus transmission gate](docs/images/sw_04_bootstrap_fft.png)
+
 Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; comparator v2: decision time, corners and offset done (342 ps at 1 mV, worst 626 ps, offset sigma 3.55 mV); noise next.
