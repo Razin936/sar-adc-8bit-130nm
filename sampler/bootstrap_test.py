@@ -3,7 +3,9 @@
 1. Gate drive and Ron in track mode for inputs 0 to 1.2 V: the gate should sit
    about vdd above the input (constant Vgs), so Ron stays nearly flat.
 2. Track-and-hold of the same 479.5 kHz sine as in switch_test.py, FFT with
-   model/metrics.py.
+   model/metrics.py. The bootstrapped switch is simulated in 16 short segments
+   with retries (the segment() function of bootstrap_corners.py), because one
+   long run can stop with "timestep too small" at the gate node.
 Saves docs/images/sw_03_bootstrap_ron.png and sw_04_bootstrap_fft.png.
 
 Usage (from the project root): python3 sampler/bootstrap_test.py
@@ -22,6 +24,8 @@ sys.path.insert(0, str(ROOT / "comparator"))
 sys.path.insert(0, str(ROOT / "model"))
 from spice import run, CORNER_LIB          # noqa: E402
 from metrics import fft_metrics            # noqa: E402
+sys.path.insert(0, str(ROOT / "sampler"))
+import bootstrap_corners as bc             # noqa: E402
 
 VDD, C_DAC = 1.2, 1.62e-12
 FS, N, CYCLES = 1e6, 1024, 491
@@ -36,6 +40,7 @@ TGATE = ("XMn a clk b 0 sg13_lv_nmos w=4u l=0.13u ng=1 m=1\n"
 
 def head(corner="tt", temp=27):
     return f""".lib {CORNER_LIB} mos_{corner}
+.lib {str(CORNER_LIB).replace("cornerMOSlv", "cornerMOShv")} mos_{corner}
 .include {ROOT / 'sampler' / 'bootstrap.spice'}
 .temp {temp}
 .option temp={temp}
@@ -66,6 +71,7 @@ meas tran vg FIND v(x1.g) AT=990n
 def sample(kind):
     sw = "X1 clk clkb a b vdd 0 bootstrap\n" if kind == "bootstrap" else TGATE
     net = f""".lib {CORNER_LIB} mos_tt
+.lib {str(CORNER_LIB).replace("cornerMOSlv", "cornerMOShv")} mos_tt
 .include {ROOT / 'sampler' / 'bootstrap.spice'}
 Vdd vdd 0 {VDD}
 Vclk  clk  0 pulse(0 {VDD} 0 1n 1n {T_TRACK - 1e-9} {T})
@@ -88,8 +94,13 @@ wrdata bs_{kind}_data.txt v(b)
 
 if __name__ == "__main__":
     with ProcessPoolExecutor(max_workers=4) as pool:
+        tg = pool.submit(sample, "tgate")
         pts = list(pool.map(ron_point, VINS))
-        held = dict(zip(["tgate", "bootstrap"], pool.map(sample, ["tgate", "bootstrap"])))
+        segs = list(pool.map(bc.segment, [("tt", 27, k0) for k0 in range(0, N, bc.SEG)]))
+        held = {"tgate": tg.result()}
+    if any(sg[3] is None for sg in segs):
+        sys.exit("a bootstrap segment failed with every setting, see comparator/sim")
+    held["bootstrap"] = np.concatenate([sg[3] for sg in segs])
     ron = np.array([p[0] for p in pts])
     vgs = np.array([p[1] for p in pts])
 

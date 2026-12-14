@@ -1,0 +1,32 @@
+* VERSION 1 (kept for comparison; see bootstrap.spice for the current design)
+* Bootstrapped sampling switch, IHP SG13G2 low-voltage MOS (1.2 V)
+*
+*   clk high (clkb low) : TRACK. The boost capacitor Cb, charged to vdd before,
+*                         sits between the input (bottom) and the switch gate (top),
+*                         so the gate is at vin + vdd: constant Vgs, constant Ron.
+*   clk low  (clkb high): HOLD. Gate pulled to vss (switch off), Cb recharged to vdd.
+*
+* Nodes: g = gate of the main switch, top = top of Cb, bot = bottom of Cb,
+*        n = gate of M5, mid = middle of the discharge stack.
+* No transistor sees more than vdd between any two of its gate, drain and source:
+* M4a (gate at vdd) protects M4b when g goes up to 2 x vdd; the PMOS M2 and M5
+* have their n-well (body) on the boosted node top.
+
+.subckt bootstrap clk clkb in out vdd vss cb=200f
+* main sampling switch
+XMS  in   g    out  vss  sg13_lv_nmos w=4u l=0.13u ng=1 m=1
+* boost capacitor (ideal for now, MIM capacitor later)
+Cb   top  bot  {cb}
+* hold: charge Cb to vdd
+XM1  bot  clkb vss  vss  sg13_lv_nmos w=2u l=0.13u ng=1 m=1
+XM2  top  g    vdd  top  sg13_lv_pmos w=2u l=0.13u ng=1 m=1
+* hold: switch off, gate to vss through a two-transistor stack
+XM4a g    vdd  mid  vss  sg13_lv_nmos w=1u l=0.13u ng=1 m=1
+XM4b mid  clkb vss  vss  sg13_lv_nmos w=1u l=0.13u ng=1 m=1
+* track: connect the top of Cb to the gate
+XM5  g    n    top  top  sg13_lv_pmos w=2u l=0.13u ng=1 m=1
+XM8  n    clk  vdd  vdd  sg13_lv_pmos w=1u l=0.13u ng=1 m=1
+XM9  n    clk  bot  vss  sg13_lv_nmos w=1u l=0.13u ng=1 m=1
+* track: connect the bottom of Cb to the input
+XM7  in   g    bot  vss  sg13_lv_nmos w=2u l=0.13u ng=1 m=1
+.ends bootstrap

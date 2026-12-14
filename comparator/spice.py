@@ -26,7 +26,16 @@ def _prepare(seed=None):
     work.mkdir(parents=True, exist_ok=True)
     base = (PDK_NGSPICE / ".spiceinit").read_text() if (PDK_NGSPICE / ".spiceinit").exists() else ""
     extra = "\nset num_threads=1\n" + (f"set rndseed={seed}\n" if seed is not None else "")
-    (work / ".spiceinit").write_text(base + extra)
+    text = base + extra
+    init = work / ".spiceinit"
+    # several runs share this folder. Rewriting the file while another ngspice reads
+    # it at start-up can give that ngspice an empty file: it then skips loading the
+    # PSP models ("Unknown model type psp103va"). So write it only when it changes,
+    # and then in one step (temporary file + rename).
+    if not init.exists() or init.read_text() != text:
+        tmp = work / f".spiceinit.{os.getpid()}"
+        tmp.write_text(text)
+        os.replace(tmp, init)
     return work
 
 
