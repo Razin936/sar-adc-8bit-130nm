@@ -490,4 +490,31 @@ netlist from the terminal (`xschem -x -n -s -q -o comparator/simulations
 comparator/strongarm.sch`), and `comparator/compare_netlists.py` compares every
 transistor (model, drain, gate, source, body, W, L, ng, m): **15 of 15 match**.
 
+
+### Sampling switch
+
+The switch connects the input to the DAC capacitance (1.62 pF) for 250 ns, then
+holds. Its on-resistance must stay low for every input from 0 to 1.2 V
+(spec 25 kOhm).
+
+#### Plain switches first
+
+`sampler/switch_test.py` (tt, 27 C): Ron versus input, and a track-and-hold of a
+479.5 kHz sine (near Nyquist), 1024 samples at 1 MS/s, graded with
+`model/metrics.py`.
+
+| Switch | Ron at 0 / 0.6 / 1.0 V | Held range | SNDR | ENOB |
+|---|---|---|---|---|
+| NMOS 4u / 0.13u | 0.16 k / 1.95 k / 90 MOhm | 0 to 0.825 V | 12.2 dB | 1.73 bit |
+| Transmission gate (NMOS 4u + PMOS 8u) | 0.16 k / 1.07 k / 0.35 kOhm | 0 to 1.196 V | 55.6 dB | 8.94 bit |
+
+The NMOS switch turns off above about 0.8 V (gate-source voltage below threshold)
+and clips the sine. The transmission gate passes the full range, but its Ron
+changes by a factor of 7 over the input, which distorts the sample (SFDR 57 dB):
+less than 1 bit above the 8-bit resolution at the typical corner. Next step: a
+bootstrapped switch with constant gate-source voltage.
+
+![Switch on-resistance](docs/images/sw_01_ron.png)
+![Sampled sine FFT](docs/images/sw_02_sampled_fft.png)
+
 Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; comparator v2: decision time, corners and offset done (342 ps at 1 mV, worst 626 ps, offset sigma 3.55 mV); noise next.
