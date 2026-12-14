@@ -28,4 +28,5 @@ results.xml
 
 # Comparator ngspice runs
 comparator/sim/
-comparator/simulations/
+comparator/simulations/sampler/simulations/
+sampler/simulations/

@@ -664,6 +664,32 @@ rewrote the `.spiceinit` file that loads the PSP models. A run that read it in t
 middle of a rewrite started without models ("Unknown model type psp103va").
 `comparator/spice.py` now writes the file only when it changes, in one step.
 
+#### Schematic
+
+`sampler/bootstrap.sch` (Xschem): the main switch with the IHP thick-oxide symbol
+`sg13_hv_nmos`, all other transistors `sg13_lv_nmos` / `sg13_lv_pmos`, nets
+connected by labels, ports clk, clkb, in, out, vdd, vss.
+
+![Bootstrapped switch schematic](docs/images/sw_07_bootstrap_schematic.png)
+
+Checked against the simulated netlist: Xschem writes its netlist from the terminal
+(`xschem -x -n -s -q -o sampler/simulations sampler/bootstrap.sch`), and
+`sampler/compare_netlists.py` compares every transistor (model, drain, gate, source,
+body, W, L, ng, m) and the boost capacitor: **11 of 11 match**.
+
+#### Schematic
+
+`sampler/bootstrap.sch` (Xschem): the main switch with the IHP thick-oxide symbol
+`sg13_hv_nmos`, all other transistors `sg13_lv_nmos` / `sg13_lv_pmos`, nets
+connected by labels, ports clk, clkb, in, out, vdd, vss.
+
+![Bootstrapped switch schematic](docs/images/sw_07_bootstrap_schematic.png)
+
+Checked against the simulated netlist: Xschem writes its netlist from the terminal
+(`xschem -x -n -s -q -o sampler/simulations sampler/bootstrap.sch`), and
+`sampler/compare_netlists.py` compares every transistor (model, drain, gate, source,
+body, W, L, ng, m) and the boost capacitor: **11 of 11 match**.
+
 #### Sampling switch summary
 
 | Spec | Required | Achieved (worst corner) |
@@ -672,5 +698,6 @@ middle of a rewrite started without models ("Unknown model type psp103va").
 | ENOB of held samples, 479.5 kHz | ≥ 9 bit | 9.06 bit (ss −40 °C) |
 | Hold droop, 700 ns, 125 °C | below 0.5 LSB | 0.05 LSB |
 | Oxide stress | IHP spec limits | pass, all devices |
+| Schematic | matches the netlist | 11 of 11 devices |
 
-Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; comparator complete (342 ps at 1 mV, worst 626 ps, offset sigma 3.55 mV, noise 0.31 mV, schematic checked); bootstrapped sampling switch passes all corners (worst 9.06 bit, no oxide overstress); next: switch schematic in Xschem, then the capacitor DAC.
+Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; comparator complete (342 ps at 1 mV, worst 626 ps, offset sigma 3.55 mV, noise 0.31 mV, schematic checked); bootstrapped sampling switch complete (worst corner 9.06 bit, no oxide overstress, schematic checked); next: capacitor DAC.
