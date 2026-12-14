@@ -1,0 +1,38 @@
+* 8-bit binary capacitor DAC, IHP SG13G2
+*
+* 256 unit MIM capacitors (cap_cmim 2 x 2 um, 6.32 fF): groups of 128, 64, ..., 1
+* plus one dummy, all top plates on node "top". Each group's bottom plate is
+* driven by an inverter (bit switch, 3.3b: NMOS 0.5u / PMOS 1.0u, L 0.13u):
+*   input bnK = inverted bit K: bnK low  -> bottom plate at vref (bit = 1)
+*                               bnK high -> bottom plate at vss  (bit = 0)
+* The dummy unit stays at vss, so the full scale is vref x 255/256.
+* Groups use m = number of units (one random mismatch draw per group in this
+* form; the Monte Carlo test expands every unit separately).
+
+.subckt cdac top bn7 bn6 bn5 bn4 bn3 bn2 bn1 bn0 vref vss
+XMP7 bot7 bn7 vref vref sg13_lv_pmos w=1u l=0.13u ng=1 m=1
+XMN7 bot7 bn7 vss  vss  sg13_lv_nmos w=0.5u l=0.13u ng=1 m=1
+XC7  top  bot7 cap_cmim w=2u l=2u m=128
+XMP6 bot6 bn6 vref vref sg13_lv_pmos w=1u l=0.13u ng=1 m=1
+XMN6 bot6 bn6 vss  vss  sg13_lv_nmos w=0.5u l=0.13u ng=1 m=1
+XC6  top  bot6 cap_cmim w=2u l=2u m=64
+XMP5 bot5 bn5 vref vref sg13_lv_pmos w=1u l=0.13u ng=1 m=1
+XMN5 bot5 bn5 vss  vss  sg13_lv_nmos w=0.5u l=0.13u ng=1 m=1
+XC5  top  bot5 cap_cmim w=2u l=2u m=32
+XMP4 bot4 bn4 vref vref sg13_lv_pmos w=1u l=0.13u ng=1 m=1
+XMN4 bot4 bn4 vss  vss  sg13_lv_nmos w=0.5u l=0.13u ng=1 m=1
+XC4  top  bot4 cap_cmim w=2u l=2u m=16
+XMP3 bot3 bn3 vref vref sg13_lv_pmos w=1u l=0.13u ng=1 m=1
+XMN3 bot3 bn3 vss  vss  sg13_lv_nmos w=0.5u l=0.13u ng=1 m=1
+XC3  top  bot3 cap_cmim w=2u l=2u m=8
+XMP2 bot2 bn2 vref vref sg13_lv_pmos w=1u l=0.13u ng=1 m=1
+XMN2 bot2 bn2 vss  vss  sg13_lv_nmos w=0.5u l=0.13u ng=1 m=1
+XC2  top  bot2 cap_cmim w=2u l=2u m=4
+XMP1 bot1 bn1 vref vref sg13_lv_pmos w=1u l=0.13u ng=1 m=1
+XMN1 bot1 bn1 vss  vss  sg13_lv_nmos w=0.5u l=0.13u ng=1 m=1
+XC1  top  bot1 cap_cmim w=2u l=2u m=2
+XMP0 bot0 bn0 vref vref sg13_lv_pmos w=1u l=0.13u ng=1 m=1
+XMN0 bot0 bn0 vss  vss  sg13_lv_nmos w=0.5u l=0.13u ng=1 m=1
+XC0  top  bot0 cap_cmim w=2u l=2u m=1
+XCd  top  vss  cap_cmim w=2u l=2u m=1
+.ends cdac
