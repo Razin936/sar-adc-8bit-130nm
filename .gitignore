@@ -33,3 +33,4 @@ sampler/simulations/
 dac/simulations/
 top/*.so
 top/*_obj_dir/
+rtl/corr/
