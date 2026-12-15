@@ -31,3 +31,5 @@ comparator/sim/
 comparator/simulations/sampler/simulations/
 sampler/simulations/
 dac/simulations/
+top/*.so
+top/*_obj_dir/

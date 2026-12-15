@@ -1,0 +1,58 @@
+* Step 4.3: the real SAR logic (rtl/sar_logic.v inside top/sar_ctrl.v, compiled by
+* Verilator into sar_ctrl.so and run by the d_cosim code model) closes the loop with
+* an IDEAL differential DAC and comparator. Proves the mixed-signal set-up before the
+* transistor blocks replace the ideal parts. Run by top/cosim_check.py.
+.param vd=0.3
+Vclk clk_a 0 pulse(0 1.2 41.667n 0.1n 0.1n 41.567n 83.333n)
+Vrst rst_a 0 pwl(0 0 100n 0 100.1n 1.2)
+Vinp inp 0 {0.6 + vd/2}
+Vinn inn 0 {0.6 - vd/2}
+
+Ain [clk_a rst_a outp_a outn_a] [clk rst outp outn] adcb
+.model adcb adc_bridge in_low=0.5 in_high=0.7
+Adut [clk rst outp outn] [sample sample_b comp_clk bp7 bp6 bp5 bp4 bp3 bp2 bp1 bp0
++ bm7 bm6 bm5 bm4 bm3 bm2 bm1 bm0 c7 c6 c5 c4 c3 c2 c1 c0 done] null dut
+.model dut d_cosim simulation="./sar_ctrl.so"
+Aout [sample comp_clk bp7 bp6 bp5 bp4 bp3 bp2 bp1 bp0 bm7 bm6 bm5 bm4 bm3 bm2 bm1 bm0
++ c7 c6 c5 c4 c3 c2 c1 c0 done]
++ [sample_a cclk_a p7 p6 p5 p4 p3 p2 p1 p0 m7 m6 m5 m4 m3 m2 m1 m0
++ k7 k6 k5 k4 k3 k2 k1 k0 done_a] dacb
+.model dacb dac_bridge out_low=0 out_high=1.2 t_rise=0.1n t_fall=0.1n
+
+* ideal sampling switches
+S1 inp topp sample_a 0 sw
+S2 inn topn sample_a 0 sw
+.model sw sw vt=0.6 vh=0.05 ron=100 roff=1e15
+* ideal DACs: bottom plate = vref when the inverter input is low
+.subckt idac top b7 b6 b5 b4 b3 b2 b1 b0
+B7 g7 0 V=V(b7)<0.6?1.2:0
+B6 g6 0 V=V(b6)<0.6?1.2:0
+B5 g5 0 V=V(b5)<0.6?1.2:0
+B4 g4 0 V=V(b4)<0.6?1.2:0
+B3 g3 0 V=V(b3)<0.6?1.2:0
+B2 g2 0 V=V(b2)<0.6?1.2:0
+B1 g1 0 V=V(b1)<0.6?1.2:0
+B0 g0 0 V=V(b0)<0.6?1.2:0
+C7 top g7 {128*6.32f}
+C6 top g6 {64*6.32f}
+C5 top g5 {32*6.32f}
+C4 top g4 {16*6.32f}
+C3 top g3 {8*6.32f}
+C2 top g2 {4*6.32f}
+C1 top g1 {2*6.32f}
+C0 top g0 {6.32f}
+Cd top 0 6.32f
+.ends
+X1 topp p7 p6 p5 p4 p3 p2 p1 p0 idac
+X2 topn m7 m6 m5 m4 m3 m2 m1 m0 idac
+* ideal comparator: decides while its clock is high, both outputs low in reset
+Bp outp_a 0 V=(V(cclk_a)>0.6 && V(topp)>V(topn)) ? 1.2 : 0
+Bn outn_a 0 V=(V(cclk_a)>0.6 && V(topp)<=V(topn)) ? 1.2 : 0
+
+.control
+tran 0.1n 2.5u
+let code = (v(k7) gt 0.6)*128+(v(k6) gt 0.6)*64+(v(k5) gt 0.6)*32+(v(k4) gt 0.6)*16+(v(k3) gt 0.6)*8+(v(k2) gt 0.6)*4+(v(k1) gt 0.6)*2+(v(k0) gt 0.6)
+meas tran code1 FIND code AT=1.20u
+meas tran code2 FIND code AT=2.20u
+.endc
+.end
