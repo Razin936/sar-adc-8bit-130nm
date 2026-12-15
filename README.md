@@ -476,6 +476,10 @@ time stops growing, so that plateau has no effect in practice.
 | Offset sigma | ≤ 4.7 mV | 3.55 mV | 76 % |
 | Noise sigma | ≤ 0.96 mV | 0.31 mV | 32 % |
 
+Note: the comparator was changed in Step 4 (version 3, input pair 2u / 0.13u)
+after the complete ADC showed kickback; see "Comparator version 3" in Step 4.
+The tables above describe version 2 (`comparator/strongarm_v2.spice`).
+
 
 #### Schematic
 
@@ -677,19 +681,6 @@ Checked against the simulated netlist: Xschem writes its netlist from the termin
 `sampler/compare_netlists.py` compares every transistor (model, drain, gate, source,
 body, W, L, ng, m) and the boost capacitor: **11 of 11 match**.
 
-#### Schematic
-
-`sampler/bootstrap.sch` (Xschem): the main switch with the IHP thick-oxide symbol
-`sg13_hv_nmos`, all other transistors `sg13_lv_nmos` / `sg13_lv_pmos`, nets
-connected by labels, ports clk, clkb, in, out, vdd, vss.
-
-![Bootstrapped switch schematic](docs/images/sw_07_bootstrap_schematic.png)
-
-Checked against the simulated netlist: Xschem writes its netlist from the terminal
-(`xschem -x -n -s -q -o sampler/simulations sampler/bootstrap.sch`), and
-`sampler/compare_netlists.py` compares every transistor (model, drain, gate, source,
-body, W, L, ng, m) and the boost capacitor: **11 of 11 match**.
-
 #### Sampling switch summary
 
 | Spec | Required | Achieved (worst corner) |
@@ -791,4 +782,173 @@ dac/simulations/cdac.spice`: **25 of 25 devices match** (16 transistors,
 | INL (95 % of chips) | ≤ 1 LSB | 0.101 LSB |
 | Schematic | matches the netlist | 25 of 25 devices |
 
-Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; all three analog blocks complete with schematics checked against their netlists: comparator (342 ps, offset sigma 3.55 mV, noise 0.31 mV), bootstrapped sampling switch (worst corner 9.06 bit, no oxide overstress), capacitor DAC (DNL 0.125, INL 0.101 LSB at 95 %); next: full converter at transistor level.
+## Step 4: Complete converter at transistor level
+
+### Architecture: fully differential
+
+A single-ended top-plate sampled SAR would push the top plate outside the supply.
+The converter is therefore fully differential: two bootstrapped switches sample
+vin+ and vin- onto two capacitor DACs, and the comparator compares the two top
+plates. During sampling the DAC word is held at 0x80 (midscale); the P DAC is driven
+by the bits, the N DAC by the inverted bits, so both top plates move by the same
+amount in opposite directions: the common mode stays at 0.6 V and the top plates
+stay inside 0 to 1.2 V. LSB = 2 x 1.2 V / 256 = 9.4 mV (differential).
+
+`model/diff_sar.py` models exactly this charge redistribution. A differential
+input vd gives the same codes as the single-ended model for (vd + 1.2) / 2:
+**0 of 4177** ramp codes differ, so the Python and SystemVerilog models from
+Steps 1 and 2 stay the reference. Parasitic capacitance on the top plates only
+scales the input range (gain error), it adds no nonlinearity in the model.
+
+![Differential model](docs/images/model_10_differential.png)
+
+### SAR logic inside the analog simulation
+
+ngspice 47 runs Verilog through Verilator (`vlnggen` script, `d_cosim` code model).
+`top/sar_ctrl.v` wraps the unchanged `rtl/sar_logic.v` from Step 2 with a latch for
+the comparator outputs, the midscale word while sampling and the P / N bit
+drivers. With ideal analog parts (`top/cosim_check.py`) the Verilog in ngspice gives
+the Python model's codes for 6 of 6 inputs.
+
+### Block symbols and top level
+
+Symbols for the switch and the DAC (Xschem), the main switch split into 2 fingers
+of 8 um (IHP limit 10 um per finger; tt ENOB of the switch alone 9.90 bit).
+`top/adc_core.spice` is the analog core: 2 x bootstrap, 2 x cdac, 1 x strongarm.
+The top-level schematic `top/adc_core.sch` is checked block by block, pin by pin by
+name, with `top/compare_top.py`: **5 of 5 blocks match**.
+
+![Analog core schematic](docs/images/adc_06_core_schematic.png)
+
+### First conversions
+
+`top/adc_first.py`: the real blocks with the Verilog logic. The two top plates
+start apart after sampling and meet at 0.6 V after 8 decisions.
+
+![First conversion](docs/images/adc_01_first_conversion.png)
+
+### Finding and fixing a DNL problem: comparator version 3
+
+The first full ramp (`top/adc_tests.py`, comparator version 2) gave **DNL 0.69 LSB
+at code 127** (spec 0.5), and 0.30 at 63 / 191, 0.17 at 31 / 95 / 223, with no
+mismatch in the simulation. The pattern halves with the bit weight: every decision
+after a large DAC step was shifted. `top/dnl_debug.py` replaced one block at a time:
+
+| Version | Hits at code 127 (8 = normal) |
+|---|---|
+| all real blocks | 13 |
+| ideal comparator | 8 |
+| ideal sampling switches | 13 |
+
+So the comparator caused it: its large input pair (8u / 0.5u, sized for offset in
+Step 3) sits on the floating top plates and kicks charge onto them. A sweep of the
+input pair size:
+
+| Input pair | Code 127 | Gate area |
+|---|---|---|
+| 8u / 0.5u (v2) | 13 | 4 um2 |
+| 4u / 0.26u | 9 | 1.04 um2 |
+| 2u / 0.26u | 9 | 0.52 um2 |
+| **2u / 0.13u (v3)** | **8** | **0.26 um2** |
+
+In the differential converter the comparator offset only shifts all codes together
+(offset error, no DNL) and the LSB is twice as large, so the offset can be traded
+for less kickback. Comparator version 3 (`comparator/strongarm.spice`, v2 kept as
+`strongarm_v2.spice`), re-checked with the Step 3 scripts:
+
+| | v2 | v3 |
+|---|---|---|
+| Decision time, 1 mV, tt | 342 ps | 906 ps |
+| Worst corner (budget 33 ns) | 626 ps | 3.4 ns (ss, -40 °C, 10 uV) |
+| Offset sigma (100 runs) | 3.55 mV | 9.9 mV |
+| Noise sigma | 0.31 mV | 0.25 mV |
+| Top-plate parasitic in the ADC | 61 fF | 10.6 fF |
+| ADC DNL (code 127) | 0.69 LSB | 0.12 LSB |
+
+Two lessons: the noise test needed a slower clock (100 MHz instead of 500 MHz),
+because v3 takes up to 1.6 ns for tiny inputs and unfinished decisions faked a
+0.5 mV offset; and v3 is sensitive to the input common mode (11 ns at 0.4 V,
+0.9 ns at 0.6 V: in this PDK the shortest devices have the highest threshold), which
+the differential scheme keeps fixed at 0.6 V. The offset sigma of 9.9 mV is 105 % of
+the single-ended spec rescaled to the differential LSB (6 LSB rule from Step 1);
+accepted, because offset adds no DNL, no ENOB loss, and the -1 dBFS test level leaves
+about 130 mV headroom.
+
+![Offset v3](docs/images/comp_04_offset_mc_v3.png)
+![DNL with comparator v2](docs/images/adc_03_dnl_inl_cmp_v2.png)
+
+### Results at transistor level (tt, 27 °C, comparator v3)
+
+`top/adc_tests.py`, split into segments of 64 conversions on 8 cores, 0 retries:
+
+| Test | Result | Spec |
+|---|---|---|
+| Sine 479.5 kHz, -1 dBFS, 1024 samples | **ENOB 7.86 bit**, SNDR 49.08 dB, SFDR 64.2 dB | ENOB ≥ 7.5 |
+| Ideal 8-bit converter, same input | ENOB 7.86 bit | |
+| Ramp, 8 conversions per code | **max \|DNL\| 0.12 LSB**, **max \|INL\| 0.10 LSB** | 0.5 / 1 LSB |
+| Missing codes / monotonic | 0 / yes | |
+| Gain error (top-plate parasitic 10.6 fF) | 0.7 % | |
+
+With 8 conversions per code the histogram resolves 0.125 LSB, so the DNL is at
+or below that resolution.
+
+![Sine](docs/images/adc_02_sine.png)
+![DNL and INL](docs/images/adc_03_dnl_inl.png)
+
+### Correlation: transistor level, Python and SystemVerilog
+
+`top/correlation.py` feeds both models exactly the inputs the transistor-level ADC
+sampled (the SystemVerilog model through `rtl/tb_correlation.sv` and Icarus).
+Two physical parameters are fitted: top-plate parasitic 11.0 fF (on the ramp) and
+aperture delay 0.3 ns (on the sine).
+
+| Test | Codes | Transistor vs models | Python vs SystemVerilog |
+|---|---|---|---|
+| Sine | 1024 | 14 differ, max 1 LSB | 0 differ |
+| Ramp | 2049 | 24 differ, max 1 LSB | 0 differ |
+| **Total** | **3073** | **98.8 % identical, rest 1 LSB** | **identical** |
+
+![Correlation](docs/images/adc_04_correlation.png)
+
+### Corners
+
+`top/adc_corners.py`, same sine test:
+
+| Corner | tt 27 | ss -40 | ss 125 | ff -40 | ff 125 | sf 27 | fs 27 |
+|---|---|---|---|---|---|---|---|
+| ENOB (bit) | 7.86 | 7.85 | 7.87 | 7.88 | 7.85 | 7.86 | 7.86 |
+
+All corners stay at the ideal 8-bit value (7.86 bit at -1 dBFS); SFDR above 62 dB.
+
+![Corners](docs/images/adc_05_corners.png)
+
+### Power
+
+`top/adc_power.py`, one supply per block, 64 conversions, tt 27 °C:
+
+| Block | Power at 1 MS/s |
+|---|---|
+| DAC reference | 3.11 uW |
+| Comparator | 1.21 uW |
+| Sampling switches | 0.19 uW |
+| SAR logic (estimate from 187 cells, not simulated) | 1.62 uW |
+| **Total** | **6.1 uW** |
+
+Walden figure of merit P / (2^ENOB x fs) = **26 fJ per conversion step**. The DAC
+dominates, as expected for conventional switching.
+
+### Step 4 summary
+
+| Spec | Required | Achieved (transistor level) |
+|---|---|---|
+| Resolution / rate | 8 bit, 1 MS/s | 8 bit, 1 MS/s (12 MHz clock) |
+| ENOB | ≥ 7.5 bit | 7.86 bit (all 7 corners 7.85 to 7.88) |
+| DNL / INL | < 0.5 / < 1 LSB | 0.12 / 0.10 LSB |
+| Missing codes | 0 | 0 |
+| Model correlation | | 98.8 % of 3073 codes identical, rest 1 LSB |
+| Power | | 6.1 uW, FoM 26 fJ/step |
+
+Status: inverter complete; Python and SystemVerilog models with CI; all blocks at
+transistor level with checked schematics; complete fully differential ADC simulated
+at transistor level with the Verilog SAR logic in the loop, ENOB 7.86 bit in all
+corners, DNL 0.12 / INL 0.10 LSB, 6.1 uW; next: layout (Step 5).
