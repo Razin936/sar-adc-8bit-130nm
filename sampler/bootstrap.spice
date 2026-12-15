@@ -24,7 +24,7 @@
 
 .subckt bootstrap clk clkb in out vdd vss cb=400f
 * main sampling switch
-XMS  in   g    out  vss  sg13_hv_nmos w=16u l=0.45u ng=1 m=1
+XMS  in   g    out  vss  sg13_hv_nmos w=16u l=0.45u ng=2 m=1
 * boost capacitor (ideal for now, MIM capacitor later)
 Cb   top  bot  {cb}
 * hold: charge Cb to vdd
