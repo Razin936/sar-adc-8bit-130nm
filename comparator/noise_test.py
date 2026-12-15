@@ -25,7 +25,7 @@ from spice import run, header, HERE, CORNER_LIB
 
 KT = 1.380649e-23 * 300.15
 GAMMA = 1.0
-TCLK = 2e-9                    # 500 MHz test clock: 1 ns reset, 1 ns evaluation
+TCLK = 10e-9                   # 100 MHz test clock: 5 ns reset, 5 ns evaluation (v3 needs up to 1.6 ns)
 DECISIONS = 200                # per input value
 NT = 10e-12                    # noise source time step -> white up to 50 GHz
 SHIFT = 3e-12                  # clock delay offset from the noise time grid
@@ -36,13 +36,13 @@ OUT = HERE.parent / "docs" / "images"
 
 
 def input_pair_gm():
-    """gm of one input transistor (8u/0.5u) at the start of evaluation:
+    """gm of one input transistor (2u/0.13u, v3) at the start of evaluation:
     gate at the common mode 0.6 V, source near 0 V (tail on), drain about 0.9 V."""
     net = f"""* gm of the input transistor
 .lib {CORNER_LIB} mos_tt
 Vd d 0 0.9
 Vg g 0 {VCM}
-XM1 d g 0 0 sg13_lv_nmos w=8u l=0.5u ng=1 m=1
+XM1 d g 0 0 sg13_lv_nmos w=2u l=0.13u ng=1 m=1
 .control
 dc Vg {VCM - 5e-3} {VCM + 5e-3} 1e-3
 let id = -i(vd)

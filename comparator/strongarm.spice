@@ -5,7 +5,7 @@
 *              regenerates x/y to vdd/vss, inverters give clean outputs
 *   inp > inn : outp = 1, outn = 0
 *
-* Sizes, version 2:
+* Sizes, version 3 (v2 kept in strongarm_v2.spice; v3 input pair 2u / 0.13u because the 8u / 0.5u pair kicked charge onto the DAC top plates, DNL 0.69 LSB at code 127):
 *   input pair  W 8u  L 0.5u  (offset sigma about 2.8 mV from the pair alone, low noise)
 *   tail        W 4u  L 0.13u
 *   latch nmos  W 4u  L 0.26u, latch pmos W 4u L 0.26u
@@ -22,8 +22,8 @@
 * tail switch
 XM0  tail clk vss  vss sg13_lv_nmos w=4u l=0.13u ng=1 m=1 mm_ok={mm_rest}
 * input pair
-XM1  p    inp tail vss sg13_lv_nmos w=8u l=0.5u  ng=1 m=1 mm_ok={mm_in}
-XM2  q    inn tail vss sg13_lv_nmos w=8u l=0.5u  ng=1 m=1 mm_ok={mm_in}
+XM1  p    inp tail vss sg13_lv_nmos w=2u l=0.13u  ng=1 m=1 mm_ok={mm_in}
+XM2  q    inn tail vss sg13_lv_nmos w=2u l=0.13u  ng=1 m=1 mm_ok={mm_in}
 * cross-coupled latch
 XM3  x    y   p    vss sg13_lv_nmos w=4u l=0.26u ng=1 m=1 mm_ok={mm_rest}
 XM4  y    x   q    vss sg13_lv_nmos w=4u l=0.26u ng=1 m=1 mm_ok={mm_rest}

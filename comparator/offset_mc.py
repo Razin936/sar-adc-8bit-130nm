@@ -40,7 +40,7 @@ SPEC_SIGMA = 4.7e-3
 PELGROM = np.sqrt(2) * 3.9e-3 / np.sqrt(8 * 0.5)   # input pair only: sqrt(2) * A_VT / sqrt(WL)
 OUT = HERE.parent / "docs" / "images"
 T_END = CYCLES * TCLK
-VERSION = ("v1" if "v1" in args.design else "v2") + ("_pair_only" if args.pair_only else "")
+VERSION = next((v for v in ("v1", "v2") if v in args.design), "v3") + ("_pair_only" if args.pair_only else "")
 
 
 def offset_of_run(seed):

@@ -48,8 +48,8 @@ model=sg13_lv_nmos
 spiceprefix=X
 }
 C {sg13g2_pr/sg13_lv_nmos.sym} -340 -100 0 0 {name=M1
-l=0.5u
-w=8u
+l=0.13u
+w=2u
 ng=1
 m=1
 mm_ok=1
@@ -57,8 +57,8 @@ model=sg13_lv_nmos
 spiceprefix=X
 }
 C {sg13g2_pr/sg13_lv_nmos.sym} 180 -90 0 0 {name=M2
-l=0.5u
-w=8u
+l=0.13u
+w=2u
 ng=1
 m=1
 mm_ok=1
