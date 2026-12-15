@@ -8,14 +8,18 @@ Usage (from the project root):
   xschem -x -n -s -q -o sampler/simulations sampler/bootstrap.sch
   python3 sampler/compare_netlists.py
   python3 sampler/compare_netlists.py REF.spice XSCHEM_NETLIST.spice   (other blocks)
+  e.g. python3 sampler/compare_netlists.py dac/cdac.spice dac/simulations/cdac.spice
+
+MIM capacitors written as subcircuits (XC... cap_cmim w= l= m=) are compared by
+their two nodes in order (PLUS, MINUS), W, L and m.
 """
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REF = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "sampler" / "bootstrap.spice"
-SCH = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "sampler" / "simulations" / "bootstrap.spice"
+REF = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "sampler" / "bootstrap.spice"
+SCH = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else ROOT / "sampler" / "simulations" / "bootstrap.spice"
 SI = {"f": 1e-15, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "meg": 1e6}
 
 
@@ -43,7 +47,12 @@ def read(path):
             defaults = dict(p.split("=", 1) for p in t[1:] if "=" in p)
             continue
         name = t[0]
-        if name[0] in "XxMm" and len(t) >= 6:
+        if name[0] in "Xx" and len(t) >= 4 and t[3].lower().startswith("cap_"):
+            key = name[1:].upper()
+            params = dict(p.lower().split("=", 1) for p in t[4:] if "=" in p)
+            keep = {k: number(params.get(k, "1")) for k in ("w", "l", "m")}
+            out[key] = ("mim", tuple(t[1:3]), t[3].lower(), keep)
+        elif name[0] in "XxMm" and len(t) >= 6:
             key = re.sub(r"^[Xx]", "", name).upper()
             params = dict(p.lower().split("=", 1) for p in t[6:] if "=" in p)
             keep = {k: number(params.get(k, "1")) for k in ("w", "l", "ng", "m")}
@@ -60,7 +69,7 @@ def main():
         sys.exit(f"{SCH} not found: write the netlist with xschem first (see the top of this file)")
     ref, sch = read(REF), read(SCH)
     ok = 0
-    print(f"reference: {REF.relative_to(ROOT)}   schematic netlist: {SCH.relative_to(ROOT)}\n")
+    print(f"reference: {REF}\nschematic netlist: {SCH}\n")
     for name, r in ref.items():
         s = sch.get(name)
         if s is None:
@@ -70,7 +79,7 @@ def main():
         if r[2] != s[2]:
             diffs.append(f"model {s[2]} (should be {r[2]})")
         if r[1] != s[1]:
-            pins = ("D", "G", "S", "B") if r[0] == "mos" else ("node", "node")
+            pins = {"mos": ("D", "G", "S", "B"), "mim": ("PLUS", "MINUS")}.get(r[0], ("node", "node"))
             for p, a, b in zip(pins, r[1], s[1]):
                 if a != b:
                     diffs.append(f"{p} on {b} (should be {a})")
