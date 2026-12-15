@@ -293,3 +293,14 @@ model=cap_cmim
  spiceprefix=X}
 C {lab_pin.sym} 1490 -900 0 0 {name=p81 sig_type=std_logic lab=top}
 C {lab_pin.sym} 1490 -840 0 0 {name=p82 sig_type=std_logic lab=vss}
+C {ipin.sym} 70 -970 0 0 {name=p83 lab=bn7}
+C {ipin.sym} 70 -930 0 0 {name=p84 lab=bn6}
+C {ipin.sym} 70 -900 0 0 {name=p85 lab=bn5}
+C {ipin.sym} 70 -870 0 0 {name=p86 lab=bn4}
+C {ipin.sym} 150 -970 0 0 {name=p87 lab=bn3}
+C {ipin.sym} 150 -930 0 0 {name=p88 lab=bn2}
+C {ipin.sym} 150 -900 0 0 {name=p89 lab=bn1}
+C {ipin.sym} 150 -870 0 0 {name=p90 lab=bn0}
+C {iopin.sym} 270 -970 0 0 {name=p91 lab=top}
+C {iopin.sym} 270 -920 0 0 {name=p92 lab=vref}
+C {iopin.sym} 270 -870 0 0 {name=p93 lab=vss}
