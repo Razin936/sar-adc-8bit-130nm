@@ -700,4 +700,95 @@ body, W, L, ng, m) and the boost capacitor: **11 of 11 match**.
 | Oxide stress | IHP spec limits | pass, all devices |
 | Schematic | matches the netlist | 11 of 11 devices |
 
-Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; comparator complete (342 ps at 1 mV, worst 626 ps, offset sigma 3.55 mV, noise 0.31 mV, schematic checked); bootstrapped sampling switch complete (worst corner 9.06 bit, no oxide overstress, schematic checked); next: capacitor DAC.
+### Capacitor DAC
+
+8-bit binary capacitor array: 256 IHP MIM unit capacitors in groups of 128, 64,
+..., 1 plus one dummy, all top plates on one node. Each group's bottom plate is
+switched to vref (1.2 V) or vss by an inverter driven by the inverted SAR bit.
+
+#### Unit capacitor
+
+`dac/unit_cap.py` measures the IHP `cap_cmim` (2 x 2 um) in ngspice (AC current
+at 1 MHz):
+
+| Check | Result | Budget (Step 1) |
+|---|---|---|
+| Value, typ 27 °C | 6.320 fF | 6.32 fF |
+| −40 to 125 °C | 6.319 to 6.322 fF | |
+| Capacitor corners | 5.72 / 6.32 / 6.92 fF (±10 %) | ratios unchanged |
+| Mismatch, 200 Monte Carlo runs | sigma 0.511 % | 0.5 % (assumed) |
+
+The IHP process spec gives no matching number, so the budget had to assume one.
+The PDK mismatch model (1 % / sqrt(area in um2)) confirms it.
+
+![Unit capacitor](docs/images/dac_01_unit_cap.png)
+
+#### Bit switch
+
+`dac/bit_switch.py` sizes the inverter for the hardest load, the MSB group
+(128 units, 809 fF, top plate grounded as a conservative case): settling to
+0.5 LSB (2.34 mV) within 50 ns, in 5 corners x 3 temperatures.
+
+| NMOS / PMOS | Worst corner (ss 125 °C) fall / rise | Ron estimate |
+|---|---|---|
+| 0.15u / 0.3u | 31.0 ns / does not settle | |
+| 0.3u / 0.6u | 23.8 / 25.2 ns | 5.0 kOhm |
+| **0.5u / 1.0u** | **14.3 / 15.5 ns** | **3.1 kOhm** |
+| 1u / 2u | 6.7 / 8.0 ns | 1.6 kOhm |
+
+**0.5u / 1.0u** is the smallest size with a factor 3 margin to the 50 ns budget
+(Ron spec 10 kOhm). Hot and slow is the worst case here: a fully switched-on
+transistor is limited by carrier mobility, which drops with temperature.
+
+![Bit switch](docs/images/dac_02_bit_switch.png)
+
+#### Complete DAC
+
+`dac/cdac.spice` (8 inverters, 9 capacitor groups) and `dac/cdac_test.py`: the top
+plate is reset to 0 V, then the bits step through all 256 codes, one 83 ns SAR
+cycle per code. Tight solver tolerance (reltol 1e-5), because one LSB is only
+4.7 mV.
+
+| Check | Result |
+|---|---|
+| Full scale | 1.1953 V (ideal vref x 255/256) |
+| DNL / INL without mismatch | below 0.001 LSB |
+| Settling error 50 ns after a code change, tt 27 °C | 0.0007 LSB |
+| Same, worst corner (ss 125 °C, capacitors +10 %) | 0.0008 LSB |
+| Superposition (8 single-bit steps rebuild all codes) | within 0.0014 LSB |
+
+Mismatch Monte Carlo, 100 virtual chips, every one of the 256 unit capacitors with
+its own random draw:
+
+| | Median | 95 % | Worst | Spec |
+|---|---|---|---|---|
+| max \|DNL\| | 0.075 LSB | 0.125 LSB | 0.175 LSB | 0.5 LSB |
+| max \|INL\| | 0.057 LSB | 0.101 LSB | 0.120 LSB | 1 LSB |
+
+The Python system model predicted 0.17 / 0.12 LSB (95 %) with all errors at their
+limits; the transistor-level DAC alone stays below that. Same-size switches for
+every bit and switches scaled with the group gave the same result, so all bits use
+the same 0.5u / 1.0u inverter.
+
+![Capacitor DAC](docs/images/dac_03_cdac.png)
+
+#### Schematic
+
+`dac/cdac.sch` (Xschem): one bit drawn, then copied 7 times, nets connected by
+labels. Checked with `sampler/compare_netlists.py dac/cdac.spice
+dac/simulations/cdac.spice`: **25 of 25 devices match** (16 transistors,
+9 capacitors).
+
+![Capacitor DAC schematic](docs/images/dac_04_cdac_schematic.png)
+
+#### Capacitor DAC summary
+
+| Spec | Required | Achieved |
+|---|---|---|
+| Unit capacitor | 6.32 fF, sigma 0.5 % | 6.320 fF, sigma 0.51 % |
+| MSB settling to 0.5 LSB | ≤ 50 ns | 15.5 ns (worst corner) |
+| DNL (95 % of chips) | ≤ 0.5 LSB | 0.125 LSB |
+| INL (95 % of chips) | ≤ 1 LSB | 0.101 LSB |
+| Schematic | matches the netlist | 25 of 25 devices |
+
+Status: inverter complete (DRC, LVS, post-layout); Python system model and block specs done; SystemVerilog model matches the Python model code for code, all tests in CI; all three analog blocks complete with schematics checked against their netlists: comparator (342 ps, offset sigma 3.55 mV, noise 0.31 mV), bootstrapped sampling switch (worst corner 9.06 bit, no oxide overstress), capacitor DAC (DNL 0.125, INL 0.101 LSB at 95 %); next: full converter at transistor level.
