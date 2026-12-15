@@ -1,0 +1,21 @@
+* Analog core of the 8-bit fully differential SAR ADC (Step 4), IHP SG13G2
+*
+* Exactly the analog part simulated in top/adc_tests.py (Step 4.5 to 4.8):
+*   XSP, XSN  bootstrapped sampling switches (sampler/bootstrap.spice), track when
+*             sample = 1; P side samples inp, N side samples inn
+*   XDP, XDN  capacitor DACs (dac/cdac.spice); P side driven by bp7..bp0 = bits,
+*             N side by bm7..bm0 = inverted bits (from top/sar_ctrl.v)
+*   XCMP      StrongARM comparator v3 (comparator/strongarm.spice), compares the
+*             top plates topp and topn while cclk = 1
+* The SAR logic (rtl/sar_logic.v in top/sar_ctrl.v) drives sample, sample_b, cclk,
+* bp*, bm* and reads outp / outn. Reference netlist for the Xschem top-level
+* schematic top/adc_core.sch (checked with top/compare_top.py).
+
+.subckt adc_core inp inn sample sample_b cclk bp7 bp6 bp5 bp4 bp3 bp2 bp1 bp0
++ bm7 bm6 bm5 bm4 bm3 bm2 bm1 bm0 outp outn vdd vref vss
+XSP  sample sample_b inp topp vdd vss bootstrap
+XSN  sample sample_b inn topn vdd vss bootstrap
+XDP  topp bp7 bp6 bp5 bp4 bp3 bp2 bp1 bp0 vref vss cdac
+XDN  topn bm7 bm6 bm5 bm4 bm3 bm2 bm1 bm0 vref vss cdac
+XCMP cclk topp topn outp outn vdd vss strongarm
+.ends adc_core
